@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Brand Manager</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2330; --mute:#667085; --line:#e3e6eb; --accent:#2457d6; --ok:#157f3b; --bad:#b42318; --warn:#b54708; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; }
+  #llm { margin-left:auto; font-size:13px; color:var(--mute); }
+  nav { display:flex; gap:4px; padding:0 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  nav button { border:0; background:none; padding:12px 14px; cursor:pointer; font-size:14px; color:var(--mute); border-bottom:2px solid transparent; }
+  nav button.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  main { max-width:960px; margin:20px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  textarea, input[type=text], select { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  textarea { min-height:110px; resize:vertical; }
+  button.b { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; font:inherit; }
+  button.b.sec { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.b.ok { background:var(--ok); } button.b.bad { background:var(--bad); }
+  button.b:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:#eef2ff; color:var(--accent); margin-right:4px; }
+  .tag.private { background:#fef3f2; color:var(--bad); } .tag.ask_first { background:#fffaeb; color:var(--warn); }
+  .fact { border-top:1px solid var(--line); padding:10px 0; }
+  .fact:first-child { border-top:0; }
+  .fact .txt { width:100%; margin:6px 0; }
+  #msg { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 16px; border-radius:6px; display:none; max-width:80%; }
+  #msg.err { background:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td,th { text-align:left; padding:6px; border-top:1px solid var(--line); vertical-align:top; }
+  .hide { display:none; } ul { margin:4px 0; padding-left:20px; }
+  .rec { background:var(--bad) !important; color:#fff !important; }
+</style>
+</head>
+<body>
+<header><h1>Personal Brand Manager</h1><span class="mute">Phase 1: Profile knowledge bank</span><span id="llm"></span></header>
+<nav id="nav">
+  <button data-t="professional" class="on">Professional</button>
+  <button data-t="personal">Personal</button>
+  <button data-t="review">Review facts <span id="rc"></span></button>
+  <button data-t="profile">Profile</button>
+  <button data-t="aspirations">Aspirations</button>
+  <button data-t="plan">Plan</button>
+  <button data-t="approval">Approval inbox</button>
+  <button data-t="publishing">Publishing</button>
+  <button data-t="insights">Insights</button>
+  <button data-t="timeline">Timeline</button>
+</nav>
+<main>
+  <!-- Intake tabs share one template, filled by JS -->
+  <section id="tab-intake">
+    <div class="card">
+      <h2 id="intake-title"></h2>
+      <p class="mute" id="intake-hint"></p>
+      <textarea id="note" placeholder="Type, or press the mic and speak (English)..."></textarea>
+      <div class="row">
+        <button class="b sec" id="mic">🎤 Speak</button>
+        <button class="b" id="save-note">Save as note</button>
+        <span class="mute" id="mic-status"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Upload files</h2>
+      <p class="mute">PDF, DOCX, PPTX, TXT, MD, images, or audio. Video and links are not supported yet.</p>
+      <input type="file" id="file" multiple>
+      <div class="row"><button class="b" id="upload">Upload &amp; extract facts</button><span class="mute" id="up-status"></span></div>
+    </div>
+    <div class="card"><h2>Sources</h2><div id="sources"></div></div>
+  </section>
+
+  <section id="tab-review" class="hide">
+    <div class="card">
+      <div class="row" style="margin:0 0 8px">
+        <select id="f-status" style="width:auto"><option value="proposed">Proposed</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select>
+        <select id="f-pillar" style="width:auto"><option value="">Both pillars</option><option value="professional">Professional</option><option value="personal">Personal</option></select>
+        <button class="b sec" id="confirm-all">Confirm all shown</button>
+      </div>
+      <div id="facts"></div>
+    </div>
+    <div class="card">
+      <h2>Add a fact yourself</h2>
+      <div class="row">
+        <select id="nf-pillar" style="width:auto"><option value="professional">Professional</option><option value="personal">Personal</option></select>
+        <input type="text" id="nf-content" placeholder="e.g. Led a 12-person team migrating billing to the cloud in 2023" style="flex:1">
+        <button class="b" id="nf-add">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-profile" class="hide">
+    <div class="card"><div class="row" style="margin:0"><button class="b" id="gen">Generate profile from confirmed facts</button><span class="mute" id="gen-status"></span></div>
+      <p class="mute">Only confirmed facts marked "public_ok" are used. Private and ask-first facts are held back.</p></div>
+    <div id="profile"></div>
+  </section>
+
+  <section id="tab-aspirations" class="hide">
+    <div class="card">
+      <h2>Where do you want to go?</h2>
+      <p class="mute">Aspirations are separate from your profile: the profile is who you are, this is what you want.</p>
+      <div id="asp-list"></div>
+      <div class="row">
+        <select id="as-pillar" style="width:auto"><option value="professional">Professional</option><option value="personal">Personal</option></select>
+        <select id="as-platform" style="width:auto"><option value="">Any platform</option><option>linkedin</option><option>instagram</option><option>youtube</option></select>
+        <input type="text" id="as-goal" placeholder="Goal, e.g. Become a known voice on agentic AI in banking" style="flex:2;min-width:240px">
+        <input type="text" id="as-aud" placeholder="Audience (optional)" style="flex:1;min-width:140px">
+        <button class="b" id="as-add">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Cadence and limits</h2>
+      <div id="cad"></div>
+      <div class="row">
+        <label>Plan horizon (weeks) <input type="text" id="s-weeks" style="width:70px"></label>
+        <label>Time budget (hours/week) <input type="text" id="s-budget" style="width:70px"></label>
+      </div>
+      <p class="mute">Constraints: topics to avoid, things you will never post.</p>
+      <textarea id="s-constraints" style="min-height:70px"></textarea>
+      <div class="row"><button class="b" id="s-save">Save</button><span id="s-warn" style="color:var(--warn)"></span></div>
+    </div>
+  </section>
+
+  <section id="tab-plan" class="hide">
+    <div class="card">
+      <div class="row" style="margin:0"><b id="plan-title">No plan yet</b></div>
+      <textarea id="plan-instr" style="min-height:60px;margin-top:8px" placeholder="Optional steer, e.g. 'shift focus to getting speaking invitations' or 'more travel content'"></textarea>
+      <div class="row">
+        <button class="b" id="plan-gen">Generate / reorient plan</button>
+        <span class="mute">Reorienting replaces proposed items. Accepted and locked items stay. Reject what you don't want first.</span>
+      </div>
+      <div class="row">
+        <select id="more-platform" style="width:auto"><option value="">All platforms</option><option>linkedin</option><option>instagram</option><option>youtube</option></select>
+        <input type="text" id="more-n" value="3" style="width:60px">
+        <input type="text" id="more-instr" placeholder="More ideas about..." style="flex:1">
+        <button class="b sec" id="more-btn">Ask for more items</button>
+      </div>
+    </div>
+    <div id="plan-items"></div>
+    <div class="card">
+      <h2>Add your own item</h2>
+      <div class="row">
+        <select id="ni-platform" style="width:auto"><option>linkedin</option><option>instagram</option><option>youtube</option></select>
+        <select id="ni-format" style="width:auto"></select>
+        <input type="text" id="ni-title" placeholder="What do you want to post?" style="flex:1">
+        <input type="datetime-local" id="ni-when" style="width:auto">
+        <button class="b" id="ni-add">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-approval" class="hide">
+    <div class="card"><p class="mute" style="margin:0">Nothing is ever posted without your approval here. What you approve is exactly what gets posted: if you edit after approving, the approval is voided.</p></div>
+    <div id="inbox"></div>
+  </section>
+
+  <section id="tab-publishing" class="hide">
+    <div class="card">
+      <h2>Safety</h2>
+      <div class="row" style="margin:0">
+        <label><input type="checkbox" id="dry"> Dry run (simulate, post nothing)</label>
+        <label><input type="checkbox" id="kill"> Kill switch (pause all publishing)</label>
+      </div>
+      <p class="mute">Dry run is ON by default. Turn it off only after connecting an account and testing with a throwaway post.</p>
+    </div>
+    <div class="card"><h2>Connections</h2><div id="conns"></div></div>
+    <div class="card"><h2>Publish queue</h2><div id="jobs"></div></div>
+  </section>
+
+  <section id="tab-insights" class="hide"><div id="ins"></div></section>
+
+  <section id="tab-timeline" class="hide"><div class="card"><table id="events"></table></div></section>
+</main>
+<div id="msg"></div>
+<script src="/static/app.js"></script>
+<script src="/static/flow.js"></script>
+</body>
+</html>
